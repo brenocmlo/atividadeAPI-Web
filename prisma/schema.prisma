@@ -1,0 +1,57 @@
+
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model Category {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  products    Product[]
+}
+
+model Supplier {
+  id        Int      @id @default(autoincrement())
+  name      String
+  cnpj      String   @unique
+  email     String?
+  phone     String?
+  createdAt DateTime @default(now())
+  products  Product[]
+}
+
+model Product {
+  id             Int             @id @default(autoincrement())
+  name           String
+  description    String?
+  unity          String
+  currentStock   Int             @default(0)
+  minimunStock   Int             @default(0) // Name matches specification "minimunStock"
+  categoryId     Int
+  category       Category        @relation(fields: [categoryId], references: [id])
+  supplierId     Int
+  supplier       Supplier        @relation(fields: [supplierId], references: [id])
+  createdAt      DateTime        @default(now())
+  stockMovements StockMovement[]
+}
+
+enum MovementType {
+  IN
+  OUT
+}
+
+model StockMovement {
+  id        Int          @id @default(autoincrement())
+  type      MovementType
+  quantity  Int
+  notes     String?
+  productId Int
+  product   Product      @relation(fields: [productId], references: [id])
+  createdAt DateTime     @default(now())
+}
