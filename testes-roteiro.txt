@@ -1,0 +1,134 @@
+ROTEIRO DE TESTES PARA O THUNDER CLIENT
+======================================
+Use as informações abaixo para copiar e colar no Thunder Client durante a gravação do seu vídeo.
+
+URL Base da API: http://localhost:3000
+
+--------------------------------------
+PASSO 1: CRIAR UMA CATEGORIA
+--------------------------------------
+Método: POST
+Rota: http://localhost:3000/categories
+JSON (Body):
+{
+  "name": "Eletronicos",
+  "description": "Produtos eletronicos em geral"
+}
+Retorno esperado: Status 201 (Created) e o JSON da categoria criada contendo seu ID (ex: "id": 1).
+
+
+--------------------------------------
+PASSO 2: CRIAR UM FORNECEDOR
+--------------------------------------
+Método: POST
+Rota: http://localhost:3000/suppliers
+JSON (Body):
+{
+  "name": "Distribuidora Tech",
+  "cnpj": "12.345.678/0001-90",
+  "email": "contato@disttech.com",
+  "phone": "11999999999"
+}
+Retorno esperado: Status 201 (Created) e o JSON do fornecedor criado contendo seu ID (ex: "id": 1).
+
+
+--------------------------------------
+PASSO 3: CRIAR UM PRODUTO
+--------------------------------------
+* IMPORTANTE: Ajuste o "categoryId" e "supplierId" caso os IDs gerados nos passos 1 e 2 sejam diferentes de 1.
+Método: POST
+Rota: http://localhost:3000/products
+JSON (Body):
+{
+  "name": "Teclado Mecanico RGB",
+  "description": "Teclado mecanico switch azul",
+  "unity": "un",
+  "currentStock": 0,
+  "minimunStock": 5,
+  "categoryId": 1,
+  "supplierId": 1
+}
+Retorno esperado: Status 201 (Created), com "currentStock" igual a 0 e o ID do produto criado (ex: "id": 1).
+
+
+--------------------------------------
+PASSO 4: LISTAR OS PRODUTOS (VERIFICAR ESTADO INICIAL)
+--------------------------------------
+Método: GET
+Rota: http://localhost:3000/products
+Retorno esperado: Status 200 (OK) e a lista contendo o produto criado, incluindo os detalhes de sua Categoria e Fornecedor.
+
+
+--------------------------------------
+PASSO 5: ENTRADA DE ESTOQUE (IN)
+--------------------------------------
+* IMPORTANTE: Ajuste o "productId" para o ID do produto criado no Passo 3.
+Método: POST
+Rota: http://localhost:3000/stock-movements
+JSON (Body):
+{
+  "type": "IN",
+  "quantity": 10,
+  "notes": "Entrada de estoque inicial",
+  "productId": 1
+}
+Retorno esperado: Status 201 (Created), detalhando a movimentação e mostrando que o "currentStock" do produto subiu de 0 para 10.
+
+
+--------------------------------------
+PASSO 6: TENTATIVA DE RETIRADA EXCESSIVA (OUT - ERRO ESPERADO)
+--------------------------------------
+* IMPORTANTE: Tentando retirar 15 unidades tendo apenas 10 no estoque.
+Método: POST
+Rota: http://localhost:3000/stock-movements
+JSON (Body):
+{
+  "type": "OUT",
+  "quantity": 15,
+  "notes": "Tentativa de retirada excessiva",
+  "productId": 1
+}
+Retorno esperado: Status 400 (Bad Request) com o JSON:
+{
+  "error": "Insufficient stock."
+}
+
+
+--------------------------------------
+PASSO 7: SAÍDA DE ESTOQUE VÁLIDA (OUT - SUCESSO)
+--------------------------------------
+* IMPORTANTE: Retirando 4 unidades do estoque atual de 10.
+Método: POST
+Rota: http://localhost:3000/stock-movements
+JSON (Body):
+{
+  "type": "OUT",
+  "quantity": 4,
+  "notes": "Retirada para venda",
+  "productId": 1
+}
+Retorno esperado: Status 201 (Created), detalhando a movimentação e mostrando que o novo estoque do produto reduziu para 6.
+
+
+--------------------------------------
+PASSO 8: CONSULTAR MOVIMENTAÇÕES DE UM PRODUTO
+--------------------------------------
+Método: GET
+Rota: http://localhost:3000/stock-movements/product/1
+Retorno esperado: Status 200 (OK) contendo a lista com o histórico de todas as movimentações associadas a este produto (as 2 criadas com sucesso).
+
+
+--------------------------------------
+PASSO 9: TESTAR IMUTABILIDADE (PUT - ERRO ESPERADO)
+--------------------------------------
+* Tentar editar uma movimentação de estoque existente para testar a imutabilidade.
+Método: PUT
+Rota: http://localhost:3000/stock-movements/1
+JSON (Body):
+{
+  "quantity": 100
+}
+Retorno esperado: Status 404 (Not Found) com o JSON:
+{
+  "error": "Endpoint not found."
+} (provando que a alteracao nao e permitida e a rota nao existe).
